@@ -7,6 +7,7 @@ load_dotenv()
 EMBEDDING_MODEL = "gemini-embedding-001"
 EMBEDDING_DIM = 768
 OFFERS_DIR = Path(__file__).resolve().parent.parent / "data" / "offers"
+QUERIES_DIR = Path(__file__).resolve().parent.parent / "db" / "queries"
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 
 POSTGRES_HOST = "127.0.0.1"
