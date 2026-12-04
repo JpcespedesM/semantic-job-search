@@ -1,23 +1,12 @@
-import os
-from dotenv import load_dotenv
-from google import genai
-from google.genai import types
-from job_search.loader import load_offers
+from job_search.embeddings import embed_documents
+from loader import load_offers
+from config import OFFERS_DIR
 
-load_dotenv()
+def main():
+    offers = load_offers(OFFERS_DIR)
+    embeddings = embed_documents(offers)
+    for offer, embedding in zip(offers, embeddings):
+        print(f"Offer: {offer}\nEmbedding: {embedding}\n")
 
-gemini_api_key = os.getenv("GEMINI_API_KEY")
-if not gemini_api_key:
-    raise ValueError("GEMINI_API_KEY environment variable is not set.")
-
-client = genai.Client(api_key=gemini_api_key)
-
-offers = load_offers("data/offers")
-
-result = client.models.embed_content(
-        model="gemini-embedding-001",
-        contents=offers,
-        config=types.EmbedContentConfig(task_type="RETRIEVAL_DOCUMENT", output_dimensionality=768)
-)
-
-print(result.embeddings)
+if __name__ == "__main__":
+    main()
