@@ -1,0 +1,20 @@
+from google import genai
+from google.genai import types
+from job_search.config import EMBEDDING_DIM, EMBEDDING_MODEL, GEMINI_API_KEY
+
+def get_gemini_client() -> genai.Client:
+    gemini_api_key = GEMINI_API_KEY
+    if not gemini_api_key:
+        raise ValueError("GEMINI_API_KEY environment variable is not set.")
+
+    client = genai.Client(api_key=gemini_api_key)
+    return client   
+
+def embed_documents(texts: list[str]) -> list[list[float]]:
+    client = get_gemini_client()
+    result = client.models.embed_content(
+        model=EMBEDDING_MODEL,
+        contents=texts,
+        config=types.EmbedContentConfig(task_type="RETRIEVAL_DOCUMENT", output_dimensionality=EMBEDDING_DIM)
+    )
+    return result.embeddings
