@@ -1,4 +1,3 @@
-import os
 import re
 
 def obtain_number(file):
