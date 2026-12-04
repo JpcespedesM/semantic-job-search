@@ -1,0 +1,31 @@
+Bluelight Consulting is a leading software consultancy dedicated to designing and developing innovative technology that enhances users' lives. With a steadfast commitment to delivering exceptional service to our clients, Bluelight excels in its focus on quality and customer satisfaction. Our mission is not only to create cutting-edge applications but also to foster a collaborative and enriching work environment where each team member can grow and thrive. With a presence across the United States and Central/South America, Bluelight is in an exciting phase of expansion, continually seeking exceptional talent to join its dynamic and diverse community.
+
+We are looking for a skilled individual to join our rapidly growing team at Bluelight Consulting. This position is ideal for someone who thrives in a fast-paced, dynamic environment where everyone's opinions and efforts are valued and appreciated. You will have the opportunity to contribute to challenging and meaningful projects, developing high-quality applications that stand out in the market. We value continuous learning, personal growth, and hard work, offering a collaborative environment that promotes professional development. If you are passionate about software development and eager to be part of a growing software consultancy, we invite you to apply and join us on this exciting journey.
+
+What We Are Looking For
+
+4+ years of experience with Laravel, specifically with Laravel 8 and above.
+Experience with: Eloquent ORM, Laravel Authentication, Laravel Query Builder.
+Experience with testing tools, such as Pest PHP, PHPUnit, Laravel Dusk, Playwright.
+Experience with Inertia.js and RESTful API in Laravel.
+Experience with frontend development (React, Vue.js, Laravel Livewire, etc).
+Bonus points if you have experience with Tailwind CSS.
+Ability to take extreme ownership over your work. Every day is a challenge to ensure you are performing to the expectations you and your team have agreed upon, both regarding estimates and the general process.
+Ability to identify with Bluelight's clients' goals and dedicate yourself to delivering on the commitments you and your team make to them.
+A positive mindset and a can-do attitude.
+Forensic attention to detail.
+
+Company Benefits
+
+Competitive salary and bonuses, including performance-based salary increases.
+Generous paid-time-off policy
+Flexible working hours
+Work remotely
+Continuing education, training, conferences
+Company-sponsored coursework, exams, and certifications
+
+Being a consultant in our team is a fun, challenging, and rewarding career choice. Your contributions are highly valued by clients, and the work you do often has a direct and significant impact on their business.
+
+You will have the opportunity to work on a variety of projects for our incredible clients, which will accelerate your career growth. You’ll collaborate with modern technologies and work alongside some of the best professionals in the industry!
+
+If you’re eager to be part of an exciting, challenging, and rapidly growing consultancy, we encourage you to apply.

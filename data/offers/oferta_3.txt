@@ -1,0 +1,28 @@
+The Junior Software Engineer will help develop and implement technology solutions that enhance business operations across Finance, Human Resources, Accounting, Payroll, and Legal functions. Working under the guidance of senior engineers and alongside stakeholders, this role will help gather business requirements, identify process improvement opportunities, and build automation and AI-enabled solutions that increase efficiency and streamline workflows.
+
+The Junior Software Engineer will assist in developing, testing, and maintaining automated business applications and integrations using a variety of programming languages, frameworks, and technologies. As a member of the Information Technology team, this position reports directly to the Software Engineering Manager and contributes to innovation, process optimization, and digital transformation across the organization while building technical skills through mentorship and hands-on project work.
+
+Duties and Responsibilities
+
+Participate in meetings with business users and stakeholders across Finance, Human Resources, Accounting, Payroll, Legal, and other departments to learn business processes, help gather requirements, document pain points, and contribute ideas for technology solutions.
+Assist in analyzing existing workflows and identifying opportunities for automation, system integration, artificial intelligence, and process optimization.
+Help develop, test, deploy, and maintain custom applications, scripts, APIs, integrations, reports, and AI-enabled solutions that improve operational efficiency and data accessibility.
+Help build and support integrations between enterprise systems.
+Collaborate with cross-functional teams, vendors, and third-party providers to help implement and support technology initiatives.
+Assist in monitoring, troubleshooting, and resolving application, integration, and performance issues, escalating complex problems to senior engineers as needed; provide ongoing support for existing systems and solutions.
+Create and maintain technical documentation, user guides, system diagrams, and support procedures.
+Write code that follows established coding standards, security protocols, data governance requirements, and industry best practices.
+Participate in IT change management, release management, and quality assurance processes to ensure stable and reliable deployments.
+Continuously learn and stay current on emerging technologies, development frameworks, automation tools, and AI capabilities; share ideas for innovative solutions that support BRG's strategic objectives.
+Support the implementation and maintenance of security controls to protect applications, integrations, and data across all system layers.
+Participate in code reviews, pair programming, and mentorship opportunities to develop technical skills and grow within the team.
+
+Required Qualifications 0–2 years of experience in software development, including internships, co-ops, academic projects, or personal projects. Familiarity with developing solutions in a Microsoft .NET environment, including C#, PowerShell, and related technologies. Strong verbal and written communication skills, with the ability to effectively collaborate with both technical and non-technical stakeholders. Ability to manage multiple priorities, adapt to changing business requirements, and work effectively in a fast-paced environment. Strong desire to learn, openness to feedback, and ability to take initiative and collaborate effectively within a team environment.
+
+Preferred Qualifications
+
+Bachelor’s degree in Computer Science, Information Systems, Software Engineering, or a related field.Exposure to developing applications and integrations using AI-assisted development tools, APIs, SQL Server, and related technologies (REST, SOAP, JSON, XML).Familiarity with full-stack web development technologies, including JavaScript, HTML, and CSS; exposure to Angular or similar modern front-end frameworks is a plus. Exposure to Workday, including integrations, reporting, or business process configuration.
+
+Working Conditions
+
+While performing the duties of this role, the employee is regularly required to sit, use hands to handle or feel, and communicate effectively. The position is primarily sedentary and involves extended periods of working at a computer. The employee may occasionally need to stand, walk, or reach with hands and arms. Lifting or moving items up to 10 pounds may be required occasionally. Reasonable accommodations may be made to enable individuals with disabilities to perform the essential functions. This role may operate in a professional office environment or a remote/home office setting, depending on business needs and company policy. The position routinely uses standard office equipment such as computers, phones, and other technology tools necessary for virtual collaboration. Employees are expected to maintain a safe and productive workspace, whether onsite or remote.
