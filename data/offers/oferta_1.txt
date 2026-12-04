@@ -1,0 +1,25 @@
+At GFT Technologies, we’re looking for a Data Platform Engineer to build and operate the AWS platform behind our data products, analytics, and AI workloads. You’ll work closely with data architects, developers, and operations and security teams to automate infrastructure, secure deployments, and keep the platform reliable as it scales. 
+What you’ll do
+Build and improve the AWS data platform, automate provisioning with Terraform or AWS CloudFormation, and manage networking across VPCs, subnets, NAT gateways, security groups, and route tables.
+Build and maintain CI/CD pipelines with Jenkins and GitHub Actions, integrate security scanning throughout delivery, and deploy containerized workloads with Docker, Amazon ECS, or Kubernetes on Amazon EKS.
+Apply least-privilege access controls and align platform configurations with applicable security and compliance requirements. Conduct threat modeling and vulnerability assessments, and respond to security incidents.
+Implement monitoring, logging, alerting, and security event management. Use these insights to troubleshoot issues, improve performance, and optimize cloud costs.
+Support data ingestion, transformation, and orchestration with tools such as Apache Airflow, AWS Glue, and Amazon EMR across SQL, NoSQL, Snowflake, and graph database environments.
+Collaborate across engineering teams, document technical decisions, and deliver platform improvements in Agile/Scrum iterations.
+
+What you’ll need
+A bachelor’s degree and 6+ years of relevant experience.
+Conversational English to discuss technical topics and collaborate across teams.
+Strong knowledge of AWS networking and core services, including EC2, S3, IAM, VPC, Lambda, CloudTrail, CloudWatch, ECS/EKS, and RDS.
+Hands-on experience with Terraform or AWS CloudFormation, configuration management using Ansible, Chef, or Puppet, and scripting in Python, Bash, or PowerShell.
+Experience with Jenkins and GitHub Actions for CI/CD, GitHub and Bitbucket for version control, and Jira for tracking work. Experience deploying and operating containerized workloads.
+Familiarity with DevSecOps tools such as Snyk, Trivy, Checkov, and Amazon Inspector, as well as least-privilege IAM and standards and frameworks such as NIST, CIS Benchmarks, SOC 2, HIPAA, and GDPR.
+Experience with monitoring and security tools such as CloudWatch, CloudTrail, the ELK Stack, Prometheus, Grafana, Dynatrace, Splunk, AWS Security Hub, or Amazon GuardDuty.
+Knowledge of database architectures and data pipeline tools, strong analytical and communication skills, and a preference for simple, maintainable solutions.
+
+Nice to have
+An AWS certification in solutions architecture, DevOps, or security.
+Experience supporting AI or machine learning workloads on AWS.
+Familiarity with FinOps practices and cloud cost optimization tools.
+Experience with policy as code using Open Policy Agent or AWS Config rules, or with GitOps for Kubernetes deployments.
+Experience in insurance or another regulated industry.

@@ -1,0 +1,17 @@
+Somos una EPS comprometida con el bienestar de nuestros afiliados y el fortalecimiento del sistema de salud, y estamos en búsqueda de talento que quiera aportar con innovación, eficiencia y sentido humano.
+
+Objetivo
+
+Gestionar, analizar e implementar desarrollos de software, liderando la gestión integral de proyectos mediante metodologías PMI y ágiles. Este rol se destaca por su capacidad para analizar necesidades, implementar soluciones tecnológicas y modelar procesos con precisión, asegurando resultados eficientes y sostenibles.
+
+Responsabilidades
+
+Gestionar el ciclo de vida de los desarrollos de software, desde su concepción hasta su implementación, asegurando soluciones alineadas con las necesidades del negocio y la operación de la EPS.
+ Analizar, estructurar y traducir los requerimientos de las áreas, definiendo especificaciones funcionales claras que garanticen desarrollos precisos y de alto impacto.
+ Implementar y asegurar la calidad de las soluciones tecnológicas, garantizando su correcta integración con aplicativos institucionales y la integridad, trazabilidad y confiabilidad de la información.
+ Identificar oportunidades de mejora en procesos y soluciones tecnológicas, promoviendo la implementación de iniciativas que incrementen la eficiencia, calidad y experiencia del usuario.
+
+Requisitos
+
+Experiencia mínima de 3 años en metodologías PMI y ágiles, con conocimiento en experiencia de usuario (UX), desarrollo de software e integración de sistemas, dominio en modelamiento de procesos y conocimiento del sector salud.
+Profesional en ingenieria con especializacion en gerencia de proyectos
