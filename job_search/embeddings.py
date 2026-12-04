@@ -17,4 +17,5 @@ def embed_documents(texts: list[str]) -> list[list[float]]:
         contents=texts,
         config=types.EmbedContentConfig(task_type="RETRIEVAL_DOCUMENT", output_dimensionality=EMBEDDING_DIM)
     )
-    return result.embeddings
+    values = [embedding.values for embedding in result.embeddings]
+    return values
