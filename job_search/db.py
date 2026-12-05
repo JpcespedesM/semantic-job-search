@@ -32,3 +32,12 @@ def save_offers(offers: list[str], embeddings: list) -> None:
         with connection.cursor() as cursor:
             cursor.execute(truncate_sql)
             cursor.executemany(insert_sql, rows)
+
+def find_nearest(query_embedding, k: int) -> list[tuple]:
+    find_sql = _load_query("find_nearest.sql")
+    query_vector = np.array(query_embedding, dtype=np.float32)
+
+    with connect() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(find_sql, {"query": query_vector, "k": k})
+            return cursor.fetchall()
