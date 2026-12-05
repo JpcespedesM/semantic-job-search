@@ -19,3 +19,12 @@ def embed_documents(texts: list[str]) -> list[list[float]]:
     )
     values = [embedding.values for embedding in result.embeddings]
     return values
+
+def embed_query(text: str) -> list[float]:
+    client = get_gemini_client()
+    result = client.models.embed_content(
+        model=EMBEDDING_MODEL,
+        contents=[text],
+        config=types.EmbedContentConfig(task_type="RETRIEVAL_QUERY", output_dimensionality=EMBEDDING_DIM)
+    )
+    return result.embeddings[0].values

@@ -1,2 +1,2 @@
-INSERT INTO job_offers (content, embedding)
-VALUES (%s, %s);
+INSERT INTO job_offers (source, content, embedding)
+VALUES (%s, %s, %s);
