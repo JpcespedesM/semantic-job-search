@@ -1,0 +1,34 @@
+import numpy as np
+import psycopg
+from job_search.config import POSTGRES_DB, POSTGRES_HOST, POSTGRES_PASSWORD, POSTGRES_PORT, POSTGRES_USER, QUERIES_DIR
+from pgvector.psycopg import register_vector
+
+def connect():
+    connect_params = {
+        "host": POSTGRES_HOST,
+        "port": POSTGRES_PORT,
+        "dbname": POSTGRES_DB,
+        "user": POSTGRES_USER,
+        "password": POSTGRES_PASSWORD
+    }
+    connection = psycopg.connect(**connect_params)
+    register_vector(connection)
+    return connection
+
+def _load_query(name: str) -> str:
+    return (QUERIES_DIR / name).read_text(encoding="utf-8")
+
+
+def save_offers(offers: list[str], embeddings: list) -> None:
+    truncate_sql = _load_query("truncate_offers.sql")
+    insert_sql = _load_query("insert_offers.sql")
+
+    rows = [
+        (offer, np.array(embedding, dtype=np.float32))
+        for offer, embedding in zip(offers, embeddings, strict=True)
+    ]
+
+    with connect() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(truncate_sql)
+            cursor.executemany(insert_sql, rows)
