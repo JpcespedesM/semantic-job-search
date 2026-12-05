@@ -16,7 +16,7 @@ if __name__ == "__main__":
     query = " ".join(sys.argv[1:])
     results = search(query)
 
-    for rank, (offer_id, content, distance) in enumerate(results, start=1):
-        print(f"#{rank}  id={offer_id}  distance={distance:.4f}")
+    for rank, (offer_id, source, content, distance) in enumerate(results, start=1):
+        print(f"#{rank}  {source}  id={offer_id}  distance={distance:.4f}")
         print(content)
         print("-" * 60)

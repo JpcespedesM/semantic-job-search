@@ -5,7 +5,7 @@ from job_search.db import save_offers
 
 def main():
     offers = load_offers(OFFERS_DIR)
-    embeddings = embed_documents(offers)
+    embeddings = embed_documents([content for _, content in offers])
     print(len(embeddings), len(embeddings[0]))
     save_offers(offers, embeddings)
     print(f"Saved {len(offers)} offers to job_offers.")

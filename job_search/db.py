@@ -19,13 +19,13 @@ def _load_query(name: str) -> str:
     return (QUERIES_DIR / name).read_text(encoding="utf-8")
 
 
-def save_offers(offers: list[str], embeddings: list) -> None:
+def save_offers(offers: list[tuple[str, str]], embeddings: list) -> None:
     truncate_sql = _load_query("truncate_offers.sql")
     insert_sql = _load_query("insert_offers.sql")
 
     rows = [
-        (offer, np.array(embedding, dtype=np.float32))
-        for offer, embedding in zip(offers, embeddings, strict=True)
+        (source, content, np.array(embedding, dtype=np.float32))
+        for (source, content), embedding in zip(offers, embeddings, strict=True)
     ]
 
     with connect() as connection:
