@@ -105,16 +105,16 @@ The CV was embedded with both task types, `RETRIEVAL_QUERY` (the CV as the searc
 
 | Posting | Label | QUERY | DOCUMENT |
 |---------|-------|-------|----------|
-| oferta_2 | Fits | 0.3279 | 0.2490 |
-| oferta_3 | Fits | 0.3598 | 0.2830 |
-| oferta_5 | Partial | 0.3728 | 0.2952 |
-| oferta_9 | Doesn't fit | 0.3798 | 0.2931 |
-| oferta_4 | Partial | 0.3846 | 0.2992 |
-| oferta_7 | Doesn't fit | 0.3909 | 0.3053 |
-| oferta_1 | Doesn't fit | 0.3930 | 0.3202 |
-| oferta_6 | Doesn't fit | 0.4018 | 0.3042 |
-| oferta_8 | Doesn't fit | 0.4066 | 0.3259 |
-| oferta_10 | Doesn't fit | 0.4133 | 0.3259 |
+| oferta_2 | Fits | 0.3279 | 0.2490 | Fits |
+| oferta_3 | Fits | 0.3598 | 0.2830 | Fits |
+| oferta_5 | Partial | 0.3728 | 0.2952 | Partial |
+| oferta_9 | Doesn't fit | 0.3798 | 0.2931 | Doesn't fit |
+| oferta_4 | Partial | 0.3846 | 0.2992 | Partial |
+| oferta_7 | Doesn't fit | 0.3909 | 0.3053 | Doesn't fit |
+| oferta_1 | Doesn't fit | 0.3930 | 0.3202 | Doesn't fit |
+| oferta_6 | Doesn't fit | 0.4018 | 0.3042 | Doesn't fit |
+| oferta_8 | Doesn't fit | 0.4066 | 0.3259 | Doesn't fit |
+| oferta_10 | Doesn't fit | 0.4133 | 0.3259 | Doesn't fit |
 
 | Control CV | Closest posting (QUERY) | Closest posting (DOCUMENT) |
 |------------|-------------------------|----------------------------|
@@ -142,26 +142,29 @@ To test the evaluation prompt, I ran it on all 10 postings (not only the 5 retri
 |--------|----------------------------|--------------|
 | [v1](prompts/evaluate_offer_v1.md) | 8/10 | Baseline |
 | [v2](prompts/evaluate_offer_v2.md) | 5/6 (run cut short by the API's daily quota) | Only hard requirements are blocking: years of experience, degree or status, a role in another area |
-| [v3](prompts/evaluate_offer_v3.md) | Not measured yet | Reasoning comes before the verdict |
+| [v3](prompts/evaluate_offer_v3.md) | 10/10 | Reasoning comes before the verdict; default temperature instead of 0 |
 
-| Posting | Label | v1 | v2 |
-|---------|-------|----|----|
-| oferta_2 | Fits | Fits | Fits |
-| oferta_3 | Fits | Fits | Partial |
-| oferta_5 | Partial | Doesn't fit | Partial |
-| oferta_4 | Partial | Doesn't fit | Partial |
-| oferta_9 | Doesn't fit | Doesn't fit | Doesn't fit |
-| oferta_7 | Doesn't fit | Doesn't fit | Doesn't fit |
-| oferta_1 | Doesn't fit | Doesn't fit | – |
-| oferta_6 | Doesn't fit | Doesn't fit | – |
-| oferta_8 | Doesn't fit | Doesn't fit | – |
-| oferta_10 | Doesn't fit | Doesn't fit | – |
+| Posting | Label | v1 | v2 | v3 |
+|---------|-------|----|----|----|
+| oferta_2 | Fits | Fits | Fits | Fits |
+| oferta_3 | Fits | Fits | Partial | Fits |
+| oferta_5 | Partial | Doesn't fit | Partial | Partial |
+| oferta_4 | Partial | Doesn't fit | Partial | Partial |
+| oferta_9 | Doesn't fit | Doesn't fit | Doesn't fit | Doesn't fit |
+| oferta_7 | Doesn't fit | Doesn't fit | Doesn't fit | Doesn't fit |
+| oferta_1 | Doesn't fit | Doesn't fit | – | Doesn't fit |
+| oferta_6 | Doesn't fit | Doesn't fit | – | Doesn't fit |
+| oferta_8 | Doesn't fit | Doesn't fit | – | Doesn't fit |
+| oferta_10 | Doesn't fit | Doesn't fit | – | Doesn't fit |
 
 What the runs show:
 
 - **The LLM catches what embeddings miss.** oferta_9 is the closest "doesn't fit" posting by distance, but every prompt version rejects it for the right reason: it requires being a current student.
 - **v1 was too strict, and the cause was in the prompt.** It treated missing technologies (Databricks, Spark) and exceeding an entry-level experience range as blocking, so both partial postings came out as *doesn't fit*. v2 limits blocking requirements to things that can't be learned in the short term.
-- **v2 overcorrected in one place.** oferta_3 dropped to *partial* because the posting lists PowerShell among its requirements, and v2's definition of *partial* is "some required technologies are missing". The difference between a minor tool and a core one still needs to be made explicit.
+- **v2 overcorrected in one place.** oferta_3 dropped to *partial* because the posting lists PowerShell among its requirements, and v2's definition of *partial* is "some required technologies are missing". The prompt did not tell a minor tool apart from a core one.
+- **v3 matched all 10 labels.** With the reasoning written before the verdict, the model weighed PowerShell as "a minor gap that can be learned on the job" and kept oferta_3 as *fits*, without any change to the verdict definitions.
+
+Caveats: each version was run once, on 10 postings, and v3 changed two things at once (field order and temperature, since Google recommends the default for Gemini 3), so the improvement can't be attributed to the field order alone. Repeated runs would show how stable the verdicts are.
 
 The raw results are not in the repository because they describe the CV in detail. The tables above summarize them.
 
@@ -181,17 +184,32 @@ The raw results are not in the repository because they describe the CV in detail
 | [data/offers/](data/offers/) | Job postings used for the index |
 | `results/` | Evaluation runs as JSON (git-ignored) |
 
-## Roadmap
+## Status
+
+The project is complete in its current scope: semantic search over job postings, and a RAG pipeline that matches my CV against them with an evaluated, versioned prompt.
 
 - [x] Embeddings, pgvector storage and nearest-neighbor search
 - [x] Source file stored with each posting
 - [x] Distance threshold calibrated on relevant and unrelated queries
 - [x] CV retrieval with its own calibrated threshold
 - [x] LLM evaluation per posting, with structured output and versioned prompts
-- [ ] Measure v3 on all 10 postings and tell minor tools apart from core requirements
+- [x] Prompt v3 measured on all 10 postings: 10/10 agreement with the hand labels
 
 ## What I learned
 
-<!-- TODO: fill in with your own words. Ideas: why documents and queries must use the same model; task types; why semantic search always returns something and what that means for RAG. -->
+- **Documents and queries must be embedded with the same model.** Each embedding model builds its own vector space, so distances only mean something between vectors from the same model and the same output dimensionality. Vectors from two different models aren't comparable, even if they have the same number of dimensions. In practice, changing the embedding model means re-indexing every document, not just the new ones.
 
-- 
+- **Task types adapt one model to different uses.** Gemini's embedding model takes a task type that adjusts the vector for its role: `RETRIEVAL_DOCUMENT` for the postings and `RETRIEVAL_QUERY` for searches, so that a short query and a long posting about the same thing end up close together. (Other task types, such as `SEMANTIC_SIMILARITY` or `CLASSIFICATION`, cover other uses.) The choice is measurable: when matching the CV, I tried both retrieval types, and `RETRIEVAL_QUERY` left a wider gap between my CV and CVs from unrelated fields.
+
+- **Semantic search always returns something.** Nearest-neighbor search ranks by distance and returns the k closest results, whether or not any of them is relevant: a query for "chef" still returned 3 tech postings. In a RAG system, those results become the LLM's context, and irrelevant context can lead to a confident but wrong answer. Retrieval has to tell "closest" apart from "relevant" before anything reaches the model.
+
+- **A distance threshold is a decision, not a constant.** I calibrated each threshold with examples I knew the answer to: relevant and unrelated queries for search, and fictional CVs from other fields for CV matching. Then I picked the value by its margin on both sides, not by the first number that separated the groups. The two thresholds also do different jobs. For short queries (0.36), the threshold decides what counts as relevant. For the CV (0.43), it only filters out unrelated fields, and the cap of 5 results does the actual selection, because the distances between tech postings were too close to cut between them. A threshold also only holds for the data it was calibrated on, so it should be recalibrated as postings are added.
+
+- **How a RAG system splits the work.** Retrieval narrows thousands of possible documents down to a few relevant ones; generation reads them and answers. Each step covers what the other can't. Embeddings measure similarity of topic, not requirements: an internship for current students was one of the postings closest to my CV, even though I can't apply. The LLM read the posting and rejected it for the right reason. Retrieval decides what the LLM gets to see, and the LLM decides what it means.
+
+- **Prompts need to be evaluated like code.** Before writing the evaluation prompt, I labeled the 10 postings by hand. Then every prompt change became a new file (v1, v2, v3), and each version was measured against those labels. Agreement went from 8/10 to 10/10, and the process taught me more than the final number:
+  - When the model got something wrong, the cause was usually in my prompt, not in the model. v1 applied a rule I wrote ("exceeding an experience range is blocking") exactly as written, and that rule was the problem.
+  - Fixing one rule can break another case. v2 fixed the two partial postings but downgraded a fitting one because it was missing a single minor tool. That's why each version should change one thing: v3 changed two at once (field order and temperature), so I can't say which one fixed it.
+  - In structured output, field order matters. The model generates fields in the order of the schema, so putting `reasoning` before `verdict` makes it reason first and decide afterwards, instead of justifying a verdict it has already given.
+
+- **Some data shouldn't be in the repository.** The CV lives in a git-ignored folder, but that wasn't enough: the evaluation results describe the CV in detail (years of experience, missing skills, requirements I don't meet), so they're git-ignored too. What's worth sharing is the method, so the README shows summarized tables instead of the raw results. Thinking about who will read a repository is part of designing it.
