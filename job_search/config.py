@@ -7,6 +7,7 @@ load_dotenv()
 EMBEDDING_MODEL = "gemini-embedding-001"
 EMBEDDING_DIM = 768
 MAX_DISTANCE = 0.36
+MAX_RESULTS = 5
 OFFERS_DIR = Path(__file__).resolve().parent.parent / "data" / "offers"
 CV_DIR = Path(__file__).resolve().parent.parent / "data" / "private"
 QUERIES_DIR = Path(__file__).resolve().parent.parent / "db" / "queries"
