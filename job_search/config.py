@@ -6,12 +6,14 @@ load_dotenv()
 
 EMBEDDING_MODEL = "gemini-embedding-001"
 EMBEDDING_DIM = 768
+GENERATION_MODEL = "gemini-3.8-flash"
 MAX_DISTANCE = 0.36
 MAX_RESULTS = 5
 CV_MAX_DISTANCE = 0.43
 OFFERS_DIR = Path(__file__).resolve().parent.parent / "data" / "offers"
 CV_DIR = Path(__file__).resolve().parent.parent / "data" / "private"
 QUERIES_DIR = Path(__file__).resolve().parent.parent / "db" / "queries"
+PROMPTS_DIR = Path(__file__).resolve().parent.parent / "prompts"
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 
 POSTGRES_HOST = "127.0.0.1"
