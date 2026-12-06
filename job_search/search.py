@@ -5,7 +5,7 @@ import sys
 import warnings
 
 
-def search(query: str, max_results: int = MAX_RESULTS, max_distance: float = MAX_DISTANCE) -> list[tuple]:
+def search(query: str, max_results: int = MAX_RESULTS, max_distance: float = MAX_DISTANCE) -> list[dict]:
     query_embedding = embed_query(query)
     # Ask for one extra row to detect when more offers passed the threshold than the cap allows.
     results = find_nearest(query_embedding, max_distance, max_results + 1)
@@ -25,7 +25,7 @@ if __name__ == "__main__":
     if not results:
         print("No relevant offers found.")
 
-    for rank, (offer_id, source, content, distance) in enumerate(results, start=1):
-        print(f"#{rank}  {source}  id={offer_id}  distance={distance:.4f}")
-        print(content)
+    for rank, offer in enumerate(results, start=1):
+        print(f"#{rank}  {offer['source']}  id={offer['id']}  distance={offer['distance']:.4f}")
+        print(offer["content"])
         print("-" * 60)
