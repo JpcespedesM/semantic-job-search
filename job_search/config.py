@@ -6,9 +6,9 @@ load_dotenv()
 
 EMBEDDING_MODEL = "gemini-embedding-001"
 EMBEDDING_DIM = 768
-#Cosine distance cutoff for search results; calibrated on 10 queries (relevant top-1 <= 0.29, irrelevant >= 0.40).
 MAX_DISTANCE = 0.36
 OFFERS_DIR = Path(__file__).resolve().parent.parent / "data" / "offers"
+CV_DIR = Path(__file__).resolve().parent.parent / "data" / "private"
 QUERIES_DIR = Path(__file__).resolve().parent.parent / "db" / "queries"
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 
