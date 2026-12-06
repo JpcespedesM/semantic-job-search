@@ -19,7 +19,7 @@ if __name__ == "__main__":
     results = search(query)
 
     if not results:
-        print("No encontré ofertas relevantes")
+        print("No relevant offers found.")
 
     for rank, (offer_id, source, content, distance) in enumerate(results, start=1):
         print(f"#{rank}  {source}  id={offer_id}  distance={distance:.4f}")
