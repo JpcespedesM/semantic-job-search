@@ -2,14 +2,18 @@
 
 Searches job postings by meaning instead of keywords, using Gemini embeddings stored in Postgres with pgvector. A query like "cloud work on Amazon" finds postings that mention AWS, and a query in Spanish finds postings written in English.
 
-This is the retrieval layer of a RAG system that will match my CV against job postings: which ones fit, and which skills I'm missing.
+On top of that search sits a small RAG pipeline that matches my CV against the postings: it retrieves the closest ones and asks an LLM, posting by posting, whether I fit and which skills I'm missing.
 
-**Stack:** Python · Gemini embeddings (`gemini-embedding-001`) · PostgreSQL + pgvector · Docker
+**Stack:** Python · Gemini embeddings (`gemini-embedding-001`) · Gemini (`gemini-3.8-flash`) with structured output · Pydantic · PostgreSQL + pgvector · Docker
 
 ## How it works
 
 1. **Indexing** ([index.py](job_search/index.py)): each posting in [data/offers/](data/offers/) is turned into a 768-dimension embedding and stored in Postgres along with its text and source file.
-2. **Search** ([search.py](job_search/search.py)): the query is embedded with the same model and the closest postings are returned by cosine distance (pgvector's `<=>` operator).
+2. **Search** ([search.py](job_search/search.py)): the query is embedded with the same model and the closest postings are returned by cosine distance (pgvector's `<=>` operator). Postings above a distance threshold are filtered out in SQL.
+3. **CV matching** ([matcher.py](job_search/matcher.py)):
+   - **Retrieval:** the CV is read from a PDF, embedded as a query, and the closest postings (up to 5) are retrieved with their own distance threshold.
+   - **Evaluation:** each retrieved posting is sent to the LLM together with the CV and a [versioned prompt](prompts/). The answer follows a Pydantic schema: reasoning, matching skills, missing skills, blocking requirements and a verdict (*fits*, *partial* or *doesnt_fit*). Reasoning comes first in the schema so that the model reasons before it decides.
+   - **Output:** the whole run (prompt version, model, date and one result per posting) is a single Pydantic object, saved as JSON to `results/`. If a posting fails (API error or invalid response), its error is recorded and the others are kept.
 
 Postings and queries use different task types (`RETRIEVAL_DOCUMENT` and `RETRIEVAL_QUERY`). The model is trained so that a short query and a long document with the same meaning end up close in the same vector space.
 
@@ -46,7 +50,10 @@ Run from the project root:
 ```powershell
 python -m job_search.index                             # embed data/offers/*.txt into Postgres
 python -m job_search.search "python backend junior"    # up to 5 postings within the distance threshold
+python -m job_search.matcher                           # evaluate the CV against its closest postings
 ```
+
+The matcher expects exactly one CV in PDF format in `data/private/`. Both that folder and `results/` are git-ignored, since they contain or describe personal data.
 
 ## Observations
 
@@ -127,26 +134,61 @@ What the numbers show:
 
 The sample is small (10 postings, 1 real CV, 3 control CVs). Once postings from other fields are added, the threshold will start filtering for real and should be recalibrated.
 
+### Evaluating postings with the LLM
+
+To test the evaluation prompt, I ran it on all 10 postings (not only the 5 retrieved) and compared its verdict with the hand labels above. Each prompt change is a new file in [prompts/](prompts/), selected with `PROMPT_VERSION` in [config.py](job_search/config.py):
+
+| Prompt | Agreement with hand labels | What changed |
+|--------|----------------------------|--------------|
+| [v1](prompts/evaluate_offer_v1.md) | 8/10 | Baseline |
+| [v2](prompts/evaluate_offer_v2.md) | 5/6 (run cut short by the API's daily quota) | Only hard requirements are blocking: years of experience, degree or status, a role in another area |
+| [v3](prompts/evaluate_offer_v3.md) | Not measured yet | Reasoning comes before the verdict |
+
+| Posting | Label | v1 | v2 |
+|---------|-------|----|----|
+| oferta_2 | Fits | Fits | Fits |
+| oferta_3 | Fits | Fits | Partial |
+| oferta_5 | Partial | Doesn't fit | Partial |
+| oferta_4 | Partial | Doesn't fit | Partial |
+| oferta_9 | Doesn't fit | Doesn't fit | Doesn't fit |
+| oferta_7 | Doesn't fit | Doesn't fit | Doesn't fit |
+| oferta_1 | Doesn't fit | Doesn't fit | – |
+| oferta_6 | Doesn't fit | Doesn't fit | – |
+| oferta_8 | Doesn't fit | Doesn't fit | – |
+| oferta_10 | Doesn't fit | Doesn't fit | – |
+
+What the runs show:
+
+- **The LLM catches what embeddings miss.** oferta_9 is the closest "doesn't fit" posting by distance, but every prompt version rejects it for the right reason: it requires being a current student.
+- **v1 was too strict, and the cause was in the prompt.** It treated missing technologies (Databricks, Spark) and exceeding an entry-level experience range as blocking, so both partial postings came out as *doesn't fit*. v2 limits blocking requirements to things that can't be learned in the short term.
+- **v2 overcorrected in one place.** oferta_3 dropped to *partial* because the posting lists PowerShell among its requirements, and v2's definition of *partial* is "some required technologies are missing". The difference between a minor tool and a core one still needs to be made explicit.
+
+The raw results are not in the repository because they describe the CV in detail. The tables above summarize them.
+
 ## Project structure
 
 | Path | Contents |
 |------|----------|
-| [job_search/config.py](job_search/config.py) | Settings: model, embedding dimension, paths, database |
+| [job_search/config.py](job_search/config.py) | Settings: models, prompt version, distance thresholds, paths, database |
 | [job_search/loader.py](job_search/loader.py) | Reads the postings and the CV (PDF, from the git-ignored `data/private/`) from disk |
-| [job_search/embeddings.py](job_search/embeddings.py) | Gemini embedding calls for documents and queries |
+| [job_search/embeddings.py](job_search/embeddings.py) | Gemini client (with retries) and embedding calls for documents and queries |
 | [job_search/db.py](job_search/db.py) | Postgres connection, insertion and nearest-neighbor search |
 | [job_search/index.py](job_search/index.py) | Indexing entry point |
 | [job_search/search.py](job_search/search.py) | Search entry point |
-| [job_search/matcher.py](job_search/matcher.py) | CV matching for the RAG: retrieves the postings closest to the CV |
+| [job_search/matcher.py](job_search/matcher.py) | CV matching: retrieval, LLM evaluation per posting and saving the results |
+| [prompts/](prompts/) | Versioned prompts for the LLM evaluation |
 | [db/](db/) | Table schema and SQL queries |
 | [data/offers/](data/offers/) | Job postings used for the index |
+| `results/` | Evaluation runs as JSON (git-ignored) |
 
 ## Roadmap
 
 - [x] Embeddings, pgvector storage and nearest-neighbor search
 - [x] Source file stored with each posting
 - [x] Distance threshold calibrated on relevant and unrelated queries
-- [ ] RAG: match my CV against the retrieved postings
+- [x] CV retrieval with its own calibrated threshold
+- [x] LLM evaluation per posting, with structured output and versioned prompts
+- [ ] Measure v3 on all 10 postings and tell minor tools apart from core requirements
 
 ## What I learned
 
