@@ -42,3 +42,11 @@ def find_nearest(query_embedding, max_distance: float, limit: int) -> list[dict]
         with connection.cursor(row_factory=dict_row) as cursor:
             cursor.execute(find_sql, {"query": query_vector, "max_distance": max_distance, "limit": limit})
             return cursor.fetchall()
+
+def find_by_keywords(query: str, limit: int) -> list[dict]:
+    find_sql = _load_query("find_by_keywords.sql")
+
+    with connect() as connection:
+        with connection.cursor(row_factory=dict_row) as cursor:
+            cursor.execute(find_sql, {"query": query, "limit": limit})
+            return cursor.fetchall()
