@@ -1,15 +1,18 @@
 # Semantic Job Search
 
-Searches job postings by meaning instead of keywords, using Gemini embeddings stored in Postgres with pgvector. A query like "cloud work on Amazon" finds postings that mention AWS, and a query in Spanish finds postings written in English.
+Searches job postings by meaning and by keywords at once: Gemini embeddings stored in Postgres with pgvector, plus Postgres full-text search, fused with Reciprocal Rank Fusion (RRF). Semantic search finds postings written in English from a query in Spanish; keyword search finds exact terms like "AWS" or "PowerShell" that short queries don't carry enough meaning to reach.
 
 On top of that search sits a small RAG pipeline that matches my CV against the postings: it retrieves the closest ones and asks an LLM, posting by posting, whether I fit and which skills I'm missing.
 
-**Stack:** Python · Gemini embeddings (`gemini-embedding-001`) · Gemini (`gemini-3.8-flash`) with structured output · Pydantic · PostgreSQL + pgvector · Docker
+**Stack:** Python · Gemini embeddings (`gemini-embedding-001`) · Gemini (`gemini-3.8-flash`) with structured output · Pydantic · PostgreSQL + pgvector + full-text search · Docker
 
 ## How it works
 
-1. **Indexing** ([index.py](job_search/index.py)): each posting in [data/offers/](data/offers/) is turned into a 768-dimension embedding and stored in Postgres along with its text and source file.
-2. **Search** ([search.py](job_search/search.py)): the query is embedded with the same model and the closest postings are returned by cosine distance (pgvector's `<=>` operator). Postings above a distance threshold are filtered out in SQL.
+1. **Indexing** ([index.py](job_search/index.py)): each posting in [data/offers/](data/offers/) is turned into a 768-dimension embedding and stored in Postgres along with its text and source file. Postgres also keeps a `tsvector` of the text in a generated column (`STORED`, with a GIN index), so the keyword index updates itself on every insert.
+2. **Search** ([search.py](job_search/search.py)), hybrid by default:
+   - **Semantic:** the query is embedded with the same model and the closest postings are returned by cosine distance (pgvector's `<=>` operator). Postings above a distance threshold are filtered out in SQL.
+   - **Keywords:** the query is parsed with `websearch_to_tsquery`, so it accepts the syntax of a web search engine (`"machine learning"`, `aws OR azure`, `python -java`), and the matches are ranked with `ts_rank_cd`.
+   - **Fusion:** each search returns up to 20 candidates, and RRF combines them by position: every posting scores `1 / (60 + position)` in each list it appears in, and the scores are added. A posting found by both searches rises to the top.
 3. **CV matching** ([matcher.py](job_search/matcher.py)):
    - **Retrieval:** the CV is read from a PDF, embedded as a query, and the closest postings (up to 5) are retrieved with their own distance threshold.
    - **Evaluation:** each retrieved posting is sent to the LLM together with the CV and a [versioned prompt](prompts/). The answer follows a Pydantic schema: reasoning, matching skills, missing skills, blocking requirements and a verdict (*fits*, *partial* or *doesnt_fit*). Reasoning comes first in the schema so that the model reasons before it decides.
@@ -33,7 +36,7 @@ Copy-Item .env.example .env   # then fill in the values
 docker compose up -d
 ```
 
-This starts Postgres with pgvector and creates the `job_offers` table from [db/init/](db/init/).
+This starts Postgres with pgvector and creates the `job_offers` table from [db/init/](db/init/). The init scripts only run on an empty volume: after a schema change, recreate it with `docker compose down -v` and index again.
 
 ### 3. Installation
 
@@ -49,7 +52,9 @@ Run from the project root:
 
 ```powershell
 python -m job_search.index                             # embed data/offers/*.txt into Postgres
-python -m job_search.search "python backend junior"    # up to 5 postings within the distance threshold
+python -m job_search.search "python backend junior"    # hybrid search, up to 5 postings
+python -m job_search.search --mode semantic "..."      # semantic only, within the distance threshold
+python -m job_search.search --mode keyword "..."       # keywords only
 python -m job_search.matcher                           # evaluate the CV against its closest postings
 ```
 
@@ -62,7 +67,7 @@ Informal tests on the 10 postings:
 | Test | Result |
 |------|--------|
 | Same query in Spanish and in English | Same postings returned: the model is multilingual |
-| Query without the posting's exact words ("cloud work on Amazon" for AWS) | Found: search works by meaning |
+| Query without the posting's exact words ("cloud work on Amazon" for AWS) | Found before the threshold (distance 0.3655); dropped by the 0.36 threshold added later. See [hybrid search](#hybrid-search) |
 | Unrelated query ("Italian cuisine chef"), before the threshold | Still returned 3 postings, with distance above 0.4 |
 
 Semantic search always returns the k closest results, even when none of them is relevant. In a RAG system, those results would be passed to the LLM as context and could lead to a confident but wrong answer. A distance threshold is needed to tell "closest" apart from "relevant".
@@ -134,6 +139,41 @@ What the numbers show:
 
 The sample is small (10 postings, 1 real CV, 3 control CVs). Once postings from other fields are added, the threshold will start filtering for real and should be recalibrated.
 
+### Hybrid search
+
+Semantic search and keyword search fail in different places, so I ran the same queries in hybrid mode and recorded where each result came from (position in the semantic list / in the keyword list):
+
+| Query | Hybrid result |
+|-------|---------------|
+| python backend junior | oferta_2 (#1/#1), oferta_3 (#2/–), oferta_4 (#3/–) |
+| práctica universitaria en TI | oferta_9 (#1/#1), oferta_6 (#2/–), oferta_5 (#3/–) |
+| machine learning engineer | oferta_7 (#1/#1), oferta_1 (–/#2), oferta_4 (#2/–) |
+| aws OR azure | oferta_1, oferta_7, oferta_5: keywords only |
+| cloud work on Amazon | oferta_1: keywords only |
+| chef | oferta_1: keywords only |
+
+To isolate the effect, I also searched for three rare, exact terms, each mentioned in a single posting:
+
+| Term | Semantic (closest, without threshold) | Keywords | Hybrid |
+|------|---------------------------------------|----------|--------|
+| Workday | oferta_3 at 0.3976: dropped | oferta_3 | oferta_3 (–/#1) |
+| Laravel | oferta_10 at 0.3358: kept | oferta_10 | oferta_10 (#1/#1) |
+| Lakeflow | oferta_5 at 0.4248: dropped | oferta_5 | oferta_5 (–/#1) |
+
+What the runs show:
+
+- **When both searches agree, the result is clearly first.** A posting first in both lists scores 0.0328; one that is first in only one list scores 0.0164.
+- **The distance threshold drops short keyword queries.** Semantic search ranks the right posting first for all three rare terms, but only Laravel passes the 0.36 threshold. The same happens to "aws azure" (0.4021), "aws OR azure" (0.4151) and "cloud work on Amazon" (0.3655). A single term or a few acronyms don't carry enough meaning for the embedding, so semantic search alone returns nothing. Keyword search finds them, and only the right posting.
+- **The distance seems to depend on how well known the term is.** Laravel, a widely used framework, sits at 0.3358; Lakeflow, a recent Databricks product, at 0.4248. Three terms are not enough to confirm it, but it is consistent with the acronym queries above.
+- **Keyword search has no threshold.** "chef" returns oferta_1, a DevOps posting that mentions Chef, the configuration tool. Semantic search had correctly ruled it out, but any literal match enters the fusion. This is the cost of hybrid search: it trades some precision for recall.
+- **Configuration choices:**
+  - The text search configuration is `simple` (no stemming, no stop words), since the postings mix Spanish and English and the searches are for keywords. It is extended with `unaccent`, so "practica" finds "práctica".
+  - `ts_rank_cd` replaced `ts_rank`, which returned exactly `1e-20` for every posting on queries with a negation, leaving the order to chance.
+  - Results are sorted by `id` on ties, so the order is the same on every run.
+- **Both lists weigh the same.** Weighting one over the other would need a set of labeled queries to calibrate it.
+
+CV matching is still semantic only: `websearch_to_tsquery` requires every word of the query, so a whole CV as a query matches no posting. Using keywords there would first require extracting them from the CV.
+
 ### Evaluating postings with the LLM
 
 To test the evaluation prompt, I ran it on all 10 postings (not only the 5 retrieved) and compared its verdict with the hand labels above. Each prompt change is a new file in [prompts/](prompts/), selected with `PROMPT_VERSION` in [config.py](job_search/config.py):
@@ -175,18 +215,19 @@ The raw results are not in the repository because they describe the CV in detail
 | [job_search/config.py](job_search/config.py) | Settings: models, prompt version, distance thresholds, paths, database |
 | [job_search/loader.py](job_search/loader.py) | Reads the postings and the CV (PDF, from the git-ignored `data/private/`) from disk |
 | [job_search/embeddings.py](job_search/embeddings.py) | Gemini client (with retries) and embedding calls for documents and queries |
-| [job_search/db.py](job_search/db.py) | Postgres connection, insertion and nearest-neighbor search |
+| [job_search/db.py](job_search/db.py) | Postgres connection, insertion, nearest-neighbor search and keyword search |
 | [job_search/index.py](job_search/index.py) | Indexing entry point |
-| [job_search/search.py](job_search/search.py) | Search entry point |
+| [job_search/search.py](job_search/search.py) | Search entry point: semantic, keyword and hybrid (RRF) search |
 | [job_search/matcher.py](job_search/matcher.py) | CV matching: retrieval, LLM evaluation per posting and saving the results |
 | [prompts/](prompts/) | Versioned prompts for the LLM evaluation |
 | [db/](db/) | Table schema and SQL queries |
+| [tests/](tests/) | Unit tests for the RRF fusion (`pytest tests`) |
 | [data/offers/](data/offers/) | Job postings used for the index |
 | `results/` | Evaluation runs as JSON (git-ignored) |
 
 ## Status
 
-The project is complete in its current scope: semantic search over job postings, and a RAG pipeline that matches my CV against them with an evaluated, versioned prompt.
+The project is complete in its current scope: hybrid search over job postings, and a RAG pipeline that matches my CV against them with an evaluated, versioned prompt.
 
 - [x] Embeddings, pgvector storage and nearest-neighbor search
 - [x] Source file stored with each posting
@@ -194,6 +235,7 @@ The project is complete in its current scope: semantic search over job postings,
 - [x] CV retrieval with its own calibrated threshold
 - [x] LLM evaluation per posting, with structured output and versioned prompts
 - [x] Prompt v3 measured on all 10 postings: 10/10 agreement with the hand labels
+- [x] Hybrid search: full-text search fused with semantic search through RRF
 
 ## What I learned
 
@@ -204,6 +246,8 @@ The project is complete in its current scope: semantic search over job postings,
 - **Semantic search always returns something.** Nearest-neighbor search ranks by distance and returns the k closest results, whether or not any of them is relevant: a query for "chef" still returned 3 tech postings. In a RAG system, those results become the LLM's context, and irrelevant context can lead to a confident but wrong answer. Retrieval has to tell "closest" apart from "relevant" before anything reaches the model.
 
 - **A distance threshold is a decision, not a constant.** I calibrated each threshold with examples I knew the answer to: relevant and unrelated queries for search, and fictional CVs from other fields for CV matching. Then I picked the value by its margin on both sides, not by the first number that separated the groups. The two thresholds also do different jobs. For short queries (0.36), the threshold decides what counts as relevant. For the CV (0.43), it only filters out unrelated fields, and the cap of 5 results does the actual selection, because the distances between tech postings were too close to cut between them. A threshold also only holds for the data it was calibrated on, so it should be recalibrated as postings are added.
+
+- **Semantic and keyword search fail in different places.** Embeddings capture meaning, so they find postings in another language or written with other words, but a single rare term like "Workday" or "Lakeflow" carries too little meaning to pass the distance threshold, even when the right posting is the closest one. Full-text search finds exact terms, but it doesn't know that "Chef" in a DevOps posting is not a cook. RRF combines both lists by position, not by score, so it doesn't need to compare a cosine distance with a text rank, which are on different scales.
 
 - **How a RAG system splits the work.** Retrieval narrows thousands of possible documents down to a few relevant ones; generation reads them and answers. Each step covers what the other can't. Embeddings measure similarity of topic, not requirements: an internship for current students was one of the postings closest to my CV, even though I can't apply. The LLM read the posting and rejected it for the right reason. Retrieval decides what the LLM gets to see, and the LLM decides what it means.
 
